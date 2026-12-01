@@ -286,8 +286,14 @@ EXCLUDED_DIRS = frozenset(
 )
 
 
+# Filer som aldrig bedöms och därför aldrig kontrolleras: uppvärmningen i labb
+# B4.0 får checkas in men bedöms inte. Gäller också check_submission.py, som
+# använder python_files().
+EXCLUDED_FILES = frozenset({"uppvarmning.py"})
+
+
 def python_files(folder: Path) -> list[Path]:
-    """Alla .py-filer under folder, utom i EXCLUDED_DIRS.
+    """Alla .py-filer under folder, utom i EXCLUDED_DIRS och EXCLUDED_FILES.
 
     Args:
         folder: Labbmappen.
@@ -298,6 +304,8 @@ def python_files(folder: Path) -> list[Path]:
     found = []
     for path in folder.rglob("*.py"):
         if any(part in EXCLUDED_DIRS for part in path.parts):
+            continue
+        if path.name in EXCLUDED_FILES:
             continue
         found.append(path)
     return sorted(found)

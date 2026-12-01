@@ -3,6 +3,8 @@
 # alltid är fel, inte stil. Ändra inte filen: handledarens kontroll använder
 # samma regler, oavsett vad som står här.
 target-version = "py314"
+# Uppvärmningen i labb B4 bedöms inte, så Ruff hoppar över den.
+extend-exclude = ["uppvarmning.py"]
 
 [lint]
 select = [

@@ -80,8 +80,8 @@ def generate_feedback(guess: str, target: str) -> list[str]:
     "green" betyder rätt bokstav på rätt plats, "yellow" att bokstaven
     finns i målordet men på en annan plats, och "gray" att den inte finns.
     En bokstav som förekommer flera gånger i gissningen får bara "green"
-    eller "yellow" så många gånger som den förekommer i målordet, och
-    "green" delas ut först.
+    eller "yellow" så många gånger som den förekommer i målordet.
+    "green" delas ut först, och därefter "yellow" från vänster.
 
     Args:
         guess: Gissningen, i versaler.

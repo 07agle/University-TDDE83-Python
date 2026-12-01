@@ -195,8 +195,6 @@ labels = ["type::lab-b6"]
 group_submission = true
 max_group_size = 2
 
-# Docstringkontrollen i B6: docstrings med Args: och Returns:, som i B5.
-# Hittar den något får ni frågan om ni vill lämna in ändå.
 
     [handin.lint]
     checks = [
@@ -204,6 +202,7 @@ max_group_size = 2
         { name = "Ruff", command = "cd lab-b6 && uv run --frozen ruff check --config ../ruff.toml .", required = false },
         { name = "Ofärdiga kroppar (råd)", command = "{python} check_submission.py lab-b6 --stubs", required = false, unavailable_exit_codes = [2], advisory = true },
         { name = "Dokumentation", command = "{python} check_submission.py lab-b6 --documentation", required = false, unavailable_exit_codes = [2] },
+        { name = "Antal moduler, tester och doctests", command = "{python} check_submission.py lab-b6 --counts --min-modules 3 --min-pytest 10 --min-doctest 3", required = false, unavailable_exit_codes = [2] },
         { name = "Pytest", command = "cd lab-b6 && uv run --frozen python -m pytest", required = false },
         { name = "Docstringarna", command = "{python} check_docstrings.py lab-b6", required = false, unavailable_exit_codes = [2] },
     ]
@@ -214,26 +213,42 @@ max_group_size = 2
     ]
 
 [[deadline]]
-date = "2026-11-22"
+date = "2026-12-06"
 handins = ["lab-b1"]
-message = "Se schemasidan för vad datumet betyder – det är ett generöst säkerhetsdatum, inte ett stopp: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+message = "Sista inlämningsdag, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
 
 [[deadline]]
-date = "2026-11-29"
+date = "2026-12-06"
 handins = ["lab-b2"]
-message = "Se schemasidan för vad datumet betyder – det är ett generöst säkerhetsdatum, inte ett stopp: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+message = "Sista inlämningsdag, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
 
 [[deadline]]
 date = "2026-12-06"
 handins = ["lab-b3"]
-message = "Se schemasidan för vad datumet betyder – det är ett generöst säkerhetsdatum, inte ett stopp: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+message = "Sista inlämningsdag, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
 
 [[deadline]]
-date = "2026-12-13"
+date = "2026-12-15"
 handins = ["lab-b4", "lab-b5"]
-message = "Se schemasidan för vad datumet betyder – det är ett generöst säkerhetsdatum, inte ett stopp: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+message = "Sista inlämningsdag, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
 
 [[deadline]]
 date = "2026-12-18"
 handins = ["lab-b6"]
-message = "Se schemasidan för vad datumet betyder – det är ett generöst säkerhetsdatum, inte ett stopp: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+message = "Sista inlämningsdag, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+
+
+[[deadline]]
+date = "2027-01-17"
+handins = ["lab-b1", "lab-b2", "lab-b3", "lab-b4", "lab-b5", "lab-b6"]
+message = "Sista inlämningsdag för uppsamlingen, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+
+[[deadline]]
+date = "2027-03-28"
+handins = ["lab-b1", "lab-b2", "lab-b3", "lab-b4", "lab-b5", "lab-b6"]
+message = "Sista inlämningsdag för uppsamlingen, även för kompletteringar: det som är inlämnat då granskas, annars väntar labben till nästa uppsamlingstillfälle. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"
+
+[[deadline]]
+date = "2027-08-29"
+handins = ["lab-b1", "lab-b2", "lab-b3", "lab-b4", "lab-b5", "lab-b6"]
+message = "Sista inlämningsdag för uppsamlingen, även för kompletteringar: det som är inlämnat då granskas. Se schemasidan: https://python-d-u.gitlab-pages.liu.se/course-docs/schema/"

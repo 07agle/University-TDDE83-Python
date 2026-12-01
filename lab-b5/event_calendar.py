@@ -22,7 +22,7 @@ class Calendar:
         Args:
             storage: Lagringen för händelserna
         """
-        ...
+        self._storage = storage
 
     def add_event(self, event: Event) -> None:
         """Lägger till en händelse i kalendern.
@@ -37,8 +37,14 @@ class Calendar:
 
         Args:
             event: Händelsen att lägga till
+
+        Raises:
+
         """
-        ...
+        if self._storage.get_event(event.event_id):
+            raise ValueError(f"Eventet {event.event_id} finns redan")
+        self._storage.add_event(event)
+        
 
     def get_event(self, event_id: EventId) -> Event | None:
         """Hämtar en händelse baserat på ID.
@@ -49,7 +55,8 @@ class Calendar:
         Returns:
             Event-objektet eller None om inte hittat
         """
-        ...
+        return self._storage.get_event(event_id)
+
 
     def cancel_event(self, event_id: EventId) -> bool:
         """Avbokar en händelse genom att sätta dess fält cancelled till True.
@@ -63,10 +70,16 @@ class Calendar:
         Returns:
             True om händelsen fanns (och nu är avbokad), False om den inte fanns
         """
-        ...
+        
+        event = self._storage.get_event(event_id)
+        if event:
+            event.cancelled = True
+            return True
+        return  False
+
 
     def get_events_on_date(self, target_date: date) -> list[Event]:
-        """Hämtar alla händelser på ett visst datum.
+        """Hämtar alla händelser som startar på ett visst datum.
 
         Avbokade händelser räknas med; det syns på deras fält cancelled.
 
@@ -76,7 +89,16 @@ class Calendar:
         Returns:
             Lista med händelser vars tidsfönster startar på det datumet
         """
-        ...
+        event_list = self._storage.get_all_events()
+        date_list = []
+
+        for event in event_list:
+            if target_date == event.slot:
+                date_list.append(event)
+        return date_list
+
+
+        
 
     def find_conflicts(self) -> list[tuple[EventId, EventId]]:
         """Hittar alla par av händelser som är i konflikt.
@@ -100,6 +122,7 @@ class Calendar:
             [('1', '2')]
         """
         ...
+        
 
     def has_conflicts(self, event: Event) -> bool:
         """Kontrollerar om en given händelse är i konflikt med befintliga händelser.
