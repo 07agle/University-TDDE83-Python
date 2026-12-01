@@ -66,7 +66,7 @@ class Calendar:
         ...
 
     def get_events_on_date(self, target_date: date) -> list[Event]:
-        """Hämtar alla händelser på ett visst datum.
+        """Hämtar alla händelser som startar på ett visst datum.
 
         Avbokade händelser räknas med; det syns på deras fält cancelled.
 

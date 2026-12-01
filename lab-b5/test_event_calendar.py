@@ -24,26 +24,28 @@ def make_slot(start_hour: int, end_hour: int) -> TimeSlot:
     )
 
 
-@pytest.fixture
-def calendars() -> list[Calendar]:
-    """Skapar två tomma kalendrar, en för varje lagring.
+@pytest.fixture(params=[ListStorage, DictStorage])
+def calendar(request: pytest.FixtureRequest) -> Calendar:
+    """Skapar en tom kalender med den lagring som pytest valt.
+
+    Args:
+        request: Pytests fixturförfrågan med den valda lagringsklassen.
 
     Returns:
-        En kalender med ListStorage och en med DictStorage.
+        En ny kalender med en ny instans av den valda lagringen.
     """
-    return [Calendar(ListStorage()), Calendar(DictStorage())]
+    return Calendar(request.param())
 
 
-def test_add_and_get_event(calendars: list[Calendar]) -> None:
+def test_add_and_get_event(calendar: Calendar) -> None:
     """Test: Lägg till två händelser och hämta var och en via sitt id."""
-    for cal in calendars:
-        event = Event("evt1", "Test", make_slot(10, 11))
-        lunch = Event("evt2", "Lunch", make_slot(12, 13))
+    event = Event("evt1", "Test", make_slot(10, 11))
+    lunch = Event("evt2", "Lunch", make_slot(12, 13))
 
-        cal.add_event(event)
-        cal.add_event(lunch)
-        retrieved = cal.get_event("evt1")
+    calendar.add_event(event)
+    calendar.add_event(lunch)
+    retrieved = calendar.get_event("evt1")
 
-        assert retrieved is not None
-        assert retrieved.title == "Test"
-        assert cal.get_event("evt2") == lunch
+    assert retrieved is not None
+    assert retrieved.title == "Test"
+    assert calendar.get_event("evt2") == lunch

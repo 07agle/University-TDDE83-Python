@@ -18,3 +18,10 @@ mapp än labbens egen mapp.
 Filen `.python-version` med texten `3.14` ligger både i repots rotmapp och i
 labbarnas respektive mappar.
 Den bestämmer vilken Python-version `uv run` startar, så låt den ligga kvar.
+
+Python-filerna i rotmappen är kursens verktyg, så ändra dem inte. Med `handin.py`
+lämnar ni in en labb, och `check_docstrings.py` och `check_submission.py` är
+kontroller som inlämningen använder; labbtexten säger om ni ska köra någon av dem
+själva. Med `uppdatera.py` hämtar ni nya och rättade filer från kursens labbmall.
+Mer i guiderna [Redovisning och inlämning](https://python-d-u.gitlab-pages.liu.se/course-docs/guider/redovisning-och-inlamning/)
+och [Hämta nya filer från kursens labbmall](https://python-d-u.gitlab-pages.liu.se/course-docs/guider/uppdatera-fran-labbmallen/).
