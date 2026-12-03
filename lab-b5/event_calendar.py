@@ -121,9 +121,22 @@ class Calendar:
             >>> [tuple(sorted(pair)) for pair in cal.find_conflicts()]
             [('1', '2')]
         """
-        ...
-        
+        all_events = self._storage.get_all_events()
+        not_cancelled = []
+        conflict_list = []
 
+        for event in all_events:
+            if not event.cancelled:
+                not_cancelled.append(event)
+
+        not_cancelled_len = len(not_cancelled)
+        for i in range(not_cancelled_len):
+            for j in range(not_cancelled_len)[i+1:]:
+                if not_cancelled[i].slot.overlaps(not_cancelled[j].slot):
+                    conflict_list.append((not_cancelled[i].event_id, not_cancelled[j].event_id))
+        return conflict_list
+
+        
     def has_conflicts(self, event: Event) -> bool:
         """Kontrollerar om en given händelse är i konflikt med befintliga händelser.
 
@@ -138,4 +151,34 @@ class Calendar:
         Returns:
             True om händelsen är i konflikt med minst en annan befintlig händelse
         """
-        ...
+
+        self._storage.add_event(event)
+
+        conflict_list = self.find_conflicts()
+        for event_pair in conflict_list:
+            
+            if event.event_id == event_pair[0] or event.event_id == event_pair[1]:
+                self._storage.remove_event(event.event_id)
+                return True
+
+        self._storage.remove_event(event.event_id)
+        return False
+
+from datetime import datetime
+from models import Event, TimeSlot
+from storage import ListStorage
+cal = Calendar(ListStorage())
+slot1 = TimeSlot(datetime(2025,3,15,10,0), datetime(2025,3,15,11,0))
+slot2 = TimeSlot(datetime(2024,3,15,10,30), datetime(2024,3,15,11,30))
+cal.add_event(Event("1", "Mtg1", slot1))
+cal.add_event(Event("2", "Mtg2", slot2))
+[tuple(sorted(pair)) for pair in cal.find_conflicts()]
+
+event = Event(
+    event_id="evt22",
+    title="Möte",
+    slot=TimeSlot(datetime(2025,3,15,10,0), datetime(2025,3,15,12,0)),
+    participants=["karl"],
+)
+print(cal.has_conflicts(event))
+print(cal.find_conflicts())

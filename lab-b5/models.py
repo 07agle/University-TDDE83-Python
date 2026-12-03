@@ -59,12 +59,19 @@ class TimeSlot:
             True om tidsfönstren överlappar, annars False
         """
 
-        if other.start > self.start and other.start < self.end or \
-           other.start < self.start and self.start < other.end or \
-           self.start < other.start and other.start > self.end or \
-           other.start <= self.start and other.end >= self.end:
+        if (other.start > self.start and other.start < self.end) or (other.end > self.start and other.end < self.end) or \
+            (other.start <= self.start and other.end >= self.end):
             return True
         
+        """if other.start > self.start and other.start < self.end :
+            return True
+        if other.start < self.start and self.start < other.end:
+           return True
+        if other.start <= self.start and other.end >= self.end and self.start < other.end:#
+            return True
+        if self.start < other.start and other.start > self.end and self.start < other.end and other.end > self.end:#
+            return True
+        """
         return False
 
     def __str__(self) -> str:

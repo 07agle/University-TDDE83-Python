@@ -33,3 +33,21 @@ def test_timeslot_overlaps_yes() -> None:
     b = TimeSlot(datetime(2024, 3, 15, 10, 30), datetime(2024, 3, 15, 11, 30))
     assert a.overlaps(b)
     assert b.overlaps(a)  # Symmetrisk
+
+
+def test_event_duration() -> None:	
+    """Event.duration_minutes() ger rätt antal minuter, 
+    alltså längden på händelsens tidsfönster."""
+    event = Event(
+            event_id="evt22",
+            title="Möte",
+            slot=TimeSlot(datetime(2026, 3, 15, 10, 0), datetime(2026, 3, 15, 11, 0)),
+            participants=["karl"],
+        )
+    assert event.duration_minutes() == 60
+
+def test_timeslot_duration_and_str() -> None:
+    """En TimeSlot räknar ut sin längd i minuter och skrivs ut som "HH:MM-HH:MM"."""
+    a = TimeSlot(datetime(1974, 3, 15, 13, 45), datetime(1974, 3, 15, 15, 45))
+    assert a.duration_minutes() == 120
+    assert a.__str__ == "13:45 - 15:45"
