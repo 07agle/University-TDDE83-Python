@@ -35,19 +35,34 @@ def test_timeslot_overlaps_yes() -> None:
     assert b.overlaps(a)  # Symmetrisk
 
 
-def test_event_duration() -> None:	
-    """Event.duration_minutes() ger rätt antal minuter, 
+def test_event_duration() -> None:
+    """Event.duration_minutes() ger rätt antal minuter,
     alltså längden på händelsens tidsfönster."""
     event = Event(
-            event_id="evt22",
-            title="Möte",
-            slot=TimeSlot(datetime(2026, 3, 15, 10, 0), datetime(2026, 3, 15, 11, 0)),
-            participants=["karl"],
-        )
+        event_id="evt22",
+        title="Möte",
+        slot=TimeSlot(datetime(2026, 3, 15, 10, 0), datetime(2026, 3, 15, 11, 0)),
+        participants=["karl"],
+    )
     assert event.duration_minutes() == 60
+
 
 def test_timeslot_duration_and_str() -> None:
     """En TimeSlot räknar ut sin längd i minuter och skrivs ut som "HH:MM-HH:MM"."""
     a = TimeSlot(datetime(1974, 3, 15, 13, 45), datetime(1974, 3, 15, 15, 45))
     assert a.duration_minutes() == 120
-    assert a.__str__ == "13:45 - 15:45"
+    assert str(a) == "13:45-15:45"
+
+
+def test_timeslot_overlaps_start_where_first_ends() -> None:
+    """Testar overlaps på två timeslotts där den andra börjar exakt när den första slutar, ska bli False"""
+    a = TimeSlot(datetime(1974, 3, 15, 13, 45), datetime(1974, 3, 15, 15, 45))
+    b = TimeSlot(datetime(1974, 3, 15, 15, 45), datetime(1974, 3, 15, 17, 45))
+    assert a.overlaps(b) == False
+
+
+def test_timeslot_overlaps_exact_same() -> None:
+    """Testar overlaps på två timeslotts där båda är exakt samma, blir True."""
+    a = TimeSlot(datetime(1974, 3, 15, 13, 45), datetime(1974, 3, 15, 15, 45))
+    b = TimeSlot(datetime(1974, 3, 15, 13, 45), datetime(1974, 3, 15, 15, 45))
+    assert a.overlaps(b) == True
