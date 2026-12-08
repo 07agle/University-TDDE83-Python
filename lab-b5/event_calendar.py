@@ -39,12 +39,12 @@ class Calendar:
             event: Händelsen att lägga till
 
         Raises:
-
+            ValueError om eventet redan finns
         """
         if self._storage.get_event(event.event_id):
             raise ValueError(f"Eventet {event.event_id} finns redan")
+
         self._storage.add_event(event)
-        
 
     def get_event(self, event_id: EventId) -> Event | None:
         """Hämtar en händelse baserat på ID.
@@ -56,7 +56,6 @@ class Calendar:
             Event-objektet eller None om inte hittat
         """
         return self._storage.get_event(event_id)
-
 
     def cancel_event(self, event_id: EventId) -> bool:
         """Avbokar en händelse genom att sätta dess fält cancelled till True.
@@ -70,13 +69,12 @@ class Calendar:
         Returns:
             True om händelsen fanns (och nu är avbokad), False om den inte fanns
         """
-        
+
         event = self._storage.get_event(event_id)
         if event:
             event.cancelled = True
             return True
-        return  False
-
+        return False
 
     def get_events_on_date(self, target_date: date) -> list[Event]:
         """Hämtar alla händelser som startar på ett visst datum.
@@ -96,9 +94,6 @@ class Calendar:
             if target_date == event.slot:
                 date_list.append(event)
         return date_list
-
-
-        
 
     def find_conflicts(self) -> list[tuple[EventId, EventId]]:
         """Hittar alla par av händelser som är i konflikt.
@@ -131,12 +126,13 @@ class Calendar:
 
         not_cancelled_len = len(not_cancelled)
         for i in range(not_cancelled_len):
-            for j in range(not_cancelled_len)[i+1:]:
+            for j in range(not_cancelled_len)[i + 1 :]:
                 if not_cancelled[i].slot.overlaps(not_cancelled[j].slot):
-                    conflict_list.append((not_cancelled[i].event_id, not_cancelled[j].event_id))
+                    conflict_list.append(
+                        (not_cancelled[i].event_id, not_cancelled[j].event_id)
+                    )
         return conflict_list
 
-        
     def has_conflicts(self, event: Event) -> bool:
         """Kontrollerar om en given händelse är i konflikt med befintliga händelser.
 
@@ -151,34 +147,11 @@ class Calendar:
         Returns:
             True om händelsen är i konflikt med minst en annan befintlig händelse
         """
-
-        self._storage.add_event(event)
-
-        conflict_list = self.find_conflicts()
-        for event_pair in conflict_list:
-            
-            if event.event_id == event_pair[0] or event.event_id == event_pair[1]:
-                self._storage.remove_event(event.event_id)
-                return True
-
-        self._storage.remove_event(event.event_id)
+        
+        conflict_list = self._storage.get_all_events()
+        for events in conflict_list:
+            if not events.cancelled and not event.cancelled:
+                if events.event_id != event.event_id:
+                    if events.slot.overlaps(event.slot):
+                        return True
         return False
-
-from datetime import datetime
-from models import Event, TimeSlot
-from storage import ListStorage
-cal = Calendar(ListStorage())
-slot1 = TimeSlot(datetime(2025,3,15,10,0), datetime(2025,3,15,11,0))
-slot2 = TimeSlot(datetime(2024,3,15,10,30), datetime(2024,3,15,11,30))
-cal.add_event(Event("1", "Mtg1", slot1))
-cal.add_event(Event("2", "Mtg2", slot2))
-[tuple(sorted(pair)) for pair in cal.find_conflicts()]
-
-event = Event(
-    event_id="evt22",
-    title="Möte",
-    slot=TimeSlot(datetime(2025,3,15,10,0), datetime(2025,3,15,12,0)),
-    participants=["karl"],
-)
-print(cal.has_conflicts(event))
-print(cal.find_conflicts())

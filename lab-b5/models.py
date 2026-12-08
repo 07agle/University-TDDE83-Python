@@ -21,8 +21,9 @@ class TimeSlot:
         start: Starttidpunkt
         end: Sluttidpunkt
     """
-    start : datetime
-    end : datetime
+
+    start: datetime
+    end: datetime
 
     def __post_init__(self) -> None:
         """Validerar att tidsfönstret är giltigt efter skapande."""
@@ -59,19 +60,13 @@ class TimeSlot:
             True om tidsfönstren överlappar, annars False
         """
 
-        if (other.start > self.start and other.start < self.end) or (other.end > self.start and other.end < self.end) or \
-            (other.start <= self.start and other.end >= self.end):
+        if (
+            (other.start > self.start and other.start < self.end)
+            or (other.end > self.start and other.end < self.end)
+            or (other.start <= self.start and other.end >= self.end)
+        ):
             return True
-        
-        """if other.start > self.start and other.start < self.end :
-            return True
-        if other.start < self.start and self.start < other.end:
-           return True
-        if other.start <= self.start and other.end >= self.end and self.start < other.end:#
-            return True
-        if self.start < other.start and other.start > self.end and self.start < other.end and other.end > self.end:#
-            return True
-        """
+
         return False
 
     def __str__(self) -> str:
@@ -80,7 +75,7 @@ class TimeSlot:
         Returns:
             Tidsfönstret i formatet HH:MM-HH:MM, till exempel "10:00-11:30".
         """
-        return f"{self.start.strftime("%H:%M")}-{self.end.strftime("%H:%M")}"
+        return f"{self.start.strftime('%H:%M')}-{self.end.strftime('%H:%M')}"
 
 
 @dataclass
@@ -96,12 +91,12 @@ class Event:
         participants: Lista med deltagare (användarnamn/ID)
         cancelled: Om händelsen är avbokad
     """
+
     event_id: str
     title: str
     slot: TimeSlot
-    participants : list[Participant] = field(default_factory=list)
+    participants: list[Participant] = field(default_factory=list)
     cancelled: bool = False
-
 
     def duration_minutes(self) -> int:
         """Beräknar händelsens längd i minuter.
@@ -120,6 +115,4 @@ class Event:
         Returns:
             True om personen deltar
         """
-        if participant in self.participants:
-            return True
-        return False
+        return participant in self.participants
