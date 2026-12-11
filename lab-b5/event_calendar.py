@@ -91,7 +91,7 @@ class Calendar:
         date_list = []
 
         for event in event_list:
-            if target_date == event.slot:
+            if target_date == event.slot.start.date():   
                 date_list.append(event)
         return date_list
 
