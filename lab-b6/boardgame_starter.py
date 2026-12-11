@@ -9,8 +9,7 @@ Rad 0 är brädets översta rad, och en pjäs faller till den lägsta lediga
 raden i sin kolumn.
 """
 
-from dataclasses import dataclass
-
+from dataclasses import dataclass, field
 
 @dataclass
 class GameBoard:
@@ -26,9 +25,15 @@ class GameState:
     """Hela spelets tillstånd.
 
     Håller reda på spelplanen, vems tur det är, vilka drag som har gjorts,
-    om spelet är slut och vem som i så fall vann. Fälten och deras typer
-    bestämmer ni.
+    om spelet är slut och vem som i så fall vann. 
     """
+    gameboard: GameBoard
+    player_one: str = "X"
+    player_two: str = "O"
+    current_player: str = player_one
+    previous_moves: dict[tuple[int, int], str]  = field(default_factory=dict)
+    game_ended: bool = False
+    winner: str | None = None
 
 
 def create_board(rows: int = 6, cols: int = 7) -> GameBoard:
@@ -41,7 +46,16 @@ def create_board(rows: int = 6, cols: int = 7) -> GameBoard:
     Returns:
         En spelplan där varje ruta är " ".
     """
-    ...
+    grid = []
+
+    for i in range(rows):
+        row_list = []
+        for m in range(cols):
+            row_list.append(" ")
+        grid.append(row_list)
+        
+    return GameBoard(rows, cols,grid)
+
 
 
 def new_game(rows: int = 6, cols: int = 7) -> GameState:
@@ -54,10 +68,11 @@ def new_game(rows: int = 6, cols: int = 7) -> GameState:
     Returns:
         Ett spel med tom plan, där inga drag är gjorda och ingen har vunnit.
     """
-    ...
 
+    gameboard = create_board(rows, cols)
+    return GameState(gameboard)
 
-def drop_piece(board: GameBoard, col: int, player: str) -> int | None:
+def drop_piece(col: int, player: str, game_state : GameState) -> int | None:
     """Släpper en pjäs i en kolumn.
 
     Args:
@@ -70,22 +85,53 @@ def drop_piece(board: GameBoard, col: int, player: str) -> int | None:
         är full. Då ändras ingenting.
 
     Examples:
-        >>> board = create_board(2, 3)
-        >>> drop_piece(board, 1, "X"), drop_piece(board, 1, "O")
+        >>> game_state = new_game(2, 3)
+        >>> drop_piece(1, "X", game_state), drop_piece(1, "O", game_state)
         (1, 0)
-        >>> drop_piece(board, 1, "X") is None
+        >>> drop_piece(1, "X", game_state) is None
         True
-        >>> drop_piece(board, 3, "X") is None
+        >>> drop_piece(3, "X", game_state) is None
         True
     """
-    ...
+    if col >= game_state.gameboard.cols:
+        return None
+    for i in range(game_state.gameboard.rows-1, -1, -1):
+        if not game_state.previous_moves.get((i, col)):
+            game_state.previous_moves[(i, col)] = player
+            game_state.gameboard.grid[i][col] = player
+            return i
+    return None
+
+game_state = new_game()
+
+drop_piece(3, "X", game_state)
+drop_piece(3, "O", game_state)
+drop_piece(3, "X", game_state)
+drop_piece(3, "X", game_state)
+drop_piece(3, "O", game_state)
+(drop_piece(3, "X", game_state))
+print(drop_piece(3, "O", game_state))
+
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+print(drop_piece(7, "X", game_state))
+
+
+
+
+
+#print(game_state.gameboard)
 
 
 def format_board(board: GameBoard) -> str:
     """Gör om spelplanen till text att skriva ut i terminalen.
 
     Varje rad blir en textrad där rutorna skiljs åt av "|". Sista raden
-    visar kolumnnumren räknade från 1, som spelaren skriver in.
+    visar kolumnnumren räknade från 1.
 
     Args:
         board: Spelplanen.
@@ -93,8 +139,19 @@ def format_board(board: GameBoard) -> str:
     Returns:
         Texten, med raderna åtskilda av radbrytningar.
     """
-    ...
+    board_output = f""
+    
+    for i in range(len(board.grid)):
+        for n in range(len(board.grid[i])):
+            if n == 0:
+                board_output += f"|{board.grid[i][n]}|" 
+            else:
+                board_output += f"{board.grid[i][n]}|" 
+        board_output += f"\n"
+    board_output += f" 1 2 3 4 5 6 7"
+    return board_output 
 
+print(format_board(game_state.gameboard))
 
 def state_to_json(state: GameState) -> str:
     """Gör om hela speltillståndet till JSON-text som går att spara.
@@ -119,6 +176,7 @@ def state_to_json(state: GameState) -> str:
         >>> state_from_json(state_to_json(state)) == state
         True
     """
+
     ...
 
 

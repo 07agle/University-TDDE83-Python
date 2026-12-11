@@ -150,7 +150,7 @@ max_group_size = 2
     checks = [
         { name = "Doctest", command = "cd lab-b4 && uv run --frozen python -m doctest tree_ops.py filesystem.py", required = false },
         { name = "Typannoteringar", command = "{python} check_submission.py lab-b4 --types", required = false, unavailable_exit_codes = [2] },
-        { name = "Ruff", command = "cd lab-b4 && uv run --frozen ruff check --config ../ruff.toml .", required = false },
+        { name = "Ruff", command = "cd lab-b4 && uv run --frozen ruff check --config ../ruff.toml --extend-exclude ./uppvarmning.py .", required = false },
         { name = "Ofärdiga kroppar (råd)", command = "{python} check_submission.py lab-b4 --stubs", required = false, unavailable_exit_codes = [2], advisory = true },
         { name = "Pytest", command = "cd lab-b4 && uv run --frozen python -m pytest", required = false },
         { name = "Docstringarna", command = "{python} check_docstrings.py --presence-only lab-b4", required = false, unavailable_exit_codes = [2] },
@@ -204,7 +204,7 @@ max_group_size = 2
         { name = "Dokumentation", command = "{python} check_submission.py lab-b6 --documentation", required = false, unavailable_exit_codes = [2] },
         { name = "Antal moduler, tester och doctests", command = "{python} check_submission.py lab-b6 --counts --min-modules 3 --min-pytest 10 --min-doctest 3", required = false, unavailable_exit_codes = [2] },
         { name = "Pytest", command = "cd lab-b6 && uv run --frozen python -m pytest", required = false },
-        { name = "Docstringarna", command = "{python} check_docstrings.py lab-b6", required = false, unavailable_exit_codes = [2] },
+        { name = "Docstringarna", command = "{python} check_docstrings.py --presence-only lab-b6", required = false, unavailable_exit_codes = [2] },
     ]
 
     [handin.checklist]

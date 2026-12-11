@@ -44,9 +44,10 @@ from check_docstrings import (
 #   * gränserna står INTE här: handin.toml skickar dem på kommandoraden, och
 #     testet jämför handin.toml:s tal med LAB_REQUIREMENTS åt båda hållen.
 
-# Kör i en separat process med samma Python som labcheck. Slutmarkören gör
-# även ett för tidigt exit(0) vid import till en utebliven kontroll.
+# Kör i en separat process med projektets Python. Slutmarkören gör även ett
+# för tidigt exit(0) vid import till en utebliven kontroll.
 DOCTEST_RUNNER = dedent("""\
+    import ast
     import doctest
     import importlib.util
     import inspect
@@ -60,14 +61,40 @@ DOCTEST_RUNNER = dedent("""\
     while (import_root / "__init__.py").is_file():
         module_parts.insert(0, import_root.name)
         import_root = import_root.parent
+    # Bara en fil med relativ import (`from .x import …`) importeras som del av
+    # sitt paket; alla andra laddas direkt från filen som tidigare. En relativ
+    # import kräver paketet, och ett paket kan sakna __init__.py (namespace-
+    # paket, kapitel 4). Då räknas namnet från inlämningsmappen, som
+    # verktygen kör i.
+    try:
+        relative = any(
+            isinstance(node, ast.ImportFrom) and node.level > 0
+            for node in ast.walk(ast.parse(path.read_bytes()))
+        )
+    except (SyntaxError, ValueError):
+        relative = False
+    project_root = Path.cwd().resolve()
+    if relative and project_root in import_root.parents:
+        module_parts = [*import_root.relative_to(project_root).parts, *module_parts]
+        import_root = project_root
     sys.path.insert(0, str(import_root))
     if path.parent != import_root:
-        sys.path.insert(1, str(path.parent))
+        if path.stem in sys.stdlib_module_names:
+            # Sist, så att filen (desk/statistics.py) inte skuggar den
+            # standardmodul den själv importerar.
+            sys.path.append(str(path.parent))
+        else:
+            sys.path.insert(1, str(path.parent))
     module_name = ".".join(module_parts)
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    if relative and path.parent != import_root and module_parts[0] not in sys.modules:
+        # Via paketet, så att __init__.py körs först; annars faller en
+        # relativ import när __init__.py återexporterar modulen.
+        module = importlib.import_module(module_name)
+    else:
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
     result = doctest.testmod(module)
     # Funktioner och metoder som doctest SJÄLV hittade, med minst ett exempel
     # utan +SKIP: B6:s golv räknar just dem.
@@ -107,7 +134,7 @@ DOCTEST_RUNNER = dedent("""\
 """)
 
 
-# Orörda frivilliga startfiler (byte för byte de utdelade) räknas inte i
+# Orörda frivilliga startfiler (efter normalisering av BOM och radslut) räknas inte i
 # doctestgolvet, som i labcheck.py:s _run_doctests, och sedan 2026-11-20
 # (OQ-350 Q2) inte heller i antalet moduler, som i labcheck.py:s
 # _check_file_structure.
@@ -136,9 +163,9 @@ NOT_STARTED = (OSError, subprocess.TimeoutExpired)
 UNREADABLE = (OSError, UnicodeDecodeError)
 
 
-# Tidsgränser i sekunder. Insamlingen har labcheck.py:s 30 och doctesterna
-# dess 60 (_count_pytest_tests och _run_doctests).
+# Samma tidsgränser som i labcheck.py, i sekunder.
 COLLECT_TIMEOUT = 30
+PYTEST_TIMEOUT = 60
 DOCTEST_TIMEOUT = 60
 
 
@@ -171,14 +198,15 @@ def _kill_tree(process: subprocess.Popen) -> None:
 
 
 def _run_tree(
-    command: list[str], *, cwd: Path, timeout: int
-) -> subprocess.CompletedProcess:
+    command: list[str], *, cwd: Path, timeout: int, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     """Kör ett kommando och döda hela processträdet om tiden tar slut.
 
     Args:
         command: Kommandot.
         cwd: Mappen det körs i.
         timeout: Högsta tid i sekunder.
+        env: Miljön för processen. None ärver anroparens miljö.
 
     Returns:
         Den avslutade processen.
@@ -189,6 +217,7 @@ def _run_tree(
     with subprocess.Popen(
         command,
         cwd=cwd,
+        env=env,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -274,6 +303,13 @@ def count_pytest_tests(folder: Path) -> int | None:
         return int(collected.group(1))
     if "no tests collected" in stdout or "no tests ran" in stdout:
         return 0
+    if result.returncode == 5 and not stdout.strip():
+        return 0  # tom svit med `-q` i addopts: pytest skriver ingenting
+    # Med `-q` i projektets addopts blir `--collect-only -q` dubbelt tyst
+    # och skriver bara en rad per fil: "test_game.py: 10".
+    per_file = re.findall(r"^\S+\.py: (\d+)$", stdout, flags=re.MULTILINE)
+    if per_file:
+        return sum(int(count) for count in per_file)
     if result.returncode != 0:
         return None
     return sum(
@@ -281,6 +317,27 @@ def count_pytest_tests(folder: Path) -> int | None:
         for line in stdout.split("\n")
         if " test " in line.lower() or line.strip().startswith("test_")
     )
+
+
+def _run_b6_pytest(folder: Path) -> tuple[int | None, bool]:
+    """Returnera antal passerade tester och om sviten misslyckades."""
+    try:
+        result = _uv_run(folder, ["pytest", "-v"], PYTEST_TIMEOUT)
+    except NOT_STARTED:
+        return None, False
+    if result.returncode == 5:  # Pytests exitkod för en tom svit.
+        return 0, False
+    if result.returncode not in (0, 1, 2):
+        return None, False
+
+    # Samma utfall fyller golvet som i labcheck.py:s _check_pytest_outcomes.
+    pattern = r"(\d+) (passed|skipped|xfailed|xpassed|failed|errors?)\b"
+    for line in reversed((result.stdout or "").splitlines()):
+        outcomes = {word: int(number) for number, word in re.findall(pattern, line)}
+        if outcomes:
+            passed = outcomes.get("passed", 0) + outcomes.get("xpassed", 0)
+            return passed, result.returncode != 0
+    return None, False
 
 
 def _docstring_examples(tree: ast.Module) -> tuple[bool, bool]:
@@ -436,11 +493,32 @@ def _is_unchanged_starter(
     if not expected:
         return False
     try:
-        source = path.read_text(encoding="utf-8-sig")
-    except UNREADABLE:
+        source = path.read_bytes()
+    except OSError:
         return False
+    source = source.replace(b"\r\n", b"\n")
+    source = source.removeprefix(b"\xef\xbb\xbf").replace(b"\r", b"\n")
     accepted = (expected,) if isinstance(expected, str) else tuple(expected)
-    return hashlib.sha256(source.encode()).hexdigest() in accepted
+    return hashlib.sha256(source).hexdigest() in accepted
+
+
+def _is_test_file_for_floors(relative: Path, *, b6: bool) -> bool:
+    return relative.name.startswith("test_") or (
+        b6 and (relative.name == "conftest.py" or "tests" in relative.parts[:-1])
+    )
+
+
+def _doctest_command(folder: Path, path: Path) -> str:
+    """Välj kommandot för en B6-fil med eller utan paket."""
+    package = None
+    for parent in path.parents:
+        if parent == folder or not (parent / "__init__.py").is_file():
+            break
+        package = parent
+    if package is not None:
+        target = package.relative_to(folder).as_posix()
+        return f"uv run pytest --doctest-modules {target} -v"
+    return f"uv run python -m doctest {path.relative_to(folder).as_posix()} -v"
 
 
 def check_counts(
@@ -448,21 +526,15 @@ def check_counts(
 ) -> tuple[list[str], list[str], dict[str, int | None]]:
     """Räkna moduler, pytest-tester och funktioner med doctests.
 
-    Räknar som labcheck.py och kör dessutom varje fils doctests: ett exempel
-    som inte stämmer är ett problem i vilken fil som helst, även i test_*.py.
+    Räknar som labcheck.py och kör varje fils doctests: ett exempel
+    som inte stämmer är ett problem i vilken fil som helst, även i testfiler.
     Allt som tolkar eller kör studentens kod gör det med projektets Python.
-
-    Talen är labcheck.py:s när labcheck körs som README:t beskriver, från
-    inlämningens eget projekt (`uv run python labcheck.py …`): labcheck kör
-    doctesterna med sin egen Python, och startas den utanför projektet saknas
-    projektets beroenden där (rc6-granskningen 2026-11-03, punkt 4).
 
     Args:
         folder: Labbmappen, ett uv-projekt.
-        min_modules: Minsta antal .py-filer som inte heter test_* och inte
-            är en orörd startfil.
-        min_pytest: Minsta antal pytest-tester.
-        min_doctest: Minsta antal funktioner med doctests utanför test_*.py.
+        min_modules: Minsta antal moduler utanför testfiler och orörda startfiler.
+        min_pytest: Minsta antal pytest-tester (passerade i B6).
+        min_doctest: Minsta antal funktioner med doctests i programkoden.
 
     Returns:
         Problem, anteckningar om det som inte kunde kontrolleras, och de
@@ -475,22 +547,27 @@ def check_counts(
     # Labbens namn ur argumentet, inte ur den upplösta sökvägen: en symlänk
     # lab-b6 till en mapp med annat namn ska behålla startfilernas undantag.
     lab = Path(os.path.abspath(folder)).name.lower()
+    b6 = lab == "lab-b6"
     unchanged = UNCHANGED_STARTERS.get(lab, {})
     files = python_files(folder)
     modules = len(
         [
             path
             for path in files
-            if not path.name.startswith("test_")
+            if not _is_test_file_for_floors(path.relative_to(folder), b6=b6)
             and not _is_unchanged_starter(folder, path, unchanged)
         ]
     )
     counted["modules"] = modules
     if modules < min_modules:
+        excluded = (
+            "Testfiler (test_*.py, conftest.py och filer under tests/) räknas inte."
+            if b6
+            else "En modul är en .py-fil vars namn inte börjar med test_."
+        )
         problems.append(
             f"För få moduler: {modules} st, kravet är minst {min_modules}. "
-            "En modul är en .py-fil vars namn inte börjar med test_. Orörda "
-            "utdelade *_starter.py räknas inte."
+            f"{excluded} Orörda utdelade *_starter.py räknas inte."
         )
 
     uv_ok = _uv_works(folder)
@@ -510,21 +587,34 @@ def check_counts(
         return problems, notes, counted
 
     if min_pytest > 0:
-        tests = count_pytest_tests(folder)
+        if b6:
+            pytest_command = "uv run pytest -v"
+            tests, failed = _run_b6_pytest(folder)
+            if failed:
+                problems.append(
+                    f"Vissa pytest-tester misslyckas. Kör: cd {folder} && {pytest_command}"
+                )
+        else:
+            pytest_command = "uv run pytest --collect-only -q"
+            tests = count_pytest_tests(folder)
+            failed = False
         counted["pytest"] = tests
         if tests is None:
             notes.append(
                 "Pytest-testerna kunde inte räknas. Prova: cd "
-                f"{folder} && uv run pytest --collect-only -q"
+                f"{folder} && {pytest_command}"
             )
-        elif tests < min_pytest:
+        elif tests < min_pytest and not failed:
+            # Som labcheck.py: en röd svit rapporteras som misslyckade tester,
+            # inte också som för få passerade.
+            description = "pytest-tester som passerar" if b6 else "pytest-tester"
             problems.append(
-                f"För få pytest-tester: {tests} st, kravet är minst {min_pytest}."
+                f"För få {description}: {tests} st, kravet är minst {min_pytest}."
             )
 
     unknown = False
     candidates = []
-    # Filerna räknas om EFTER pytest-insamlingen, som i labcheck.py: en
+    # Filerna räknas om EFTER att pytest har samlat in testerna: en
     # conftest.py kan skapa en modul under insamlingen.
     for path in python_files(folder):
         if _is_unchanged_starter(folder, path, unchanged):
@@ -542,8 +632,14 @@ def check_counts(
 
     functions = 0
     for path, facts in zip(candidates, analysis):
-        rel = path.relative_to(folder).as_posix()
-        hint = f"Kör: cd {folder} && uv run python -m doctest {rel} -v"
+        relative = path.relative_to(folder)
+        rel = relative.as_posix()
+        command = (
+            _doctest_command(folder, path)
+            if b6
+            else f"uv run python -m doctest {rel} -v"
+        )
+        hint = f"Kör: cd {folder} && {command}"
         error = facts.get("error")
         if error == "unreadable":
             notes.append(f"{rel}: kunde inte läsas.")
@@ -585,7 +681,7 @@ def check_counts(
                 f"{rel}: doctesterna misslyckades eller kördes inte. {hint}"
             )
             continue
-        if not path.name.startswith("test_"):
+        if not _is_test_file_for_floors(relative, b6=b6):
             prefix = "LABCHECK_DOCTEST_FUNCTIONS="
             functions += next(
                 (int(line[len(prefix) :]) for line in lines if line.startswith(prefix)),
@@ -596,25 +692,31 @@ def check_counts(
         return problems, notes, counted
     counted["doctest"] = functions
     if functions < min_doctest:
+        location = (
+            "i programkoden" if b6 else "i en fil vars namn inte börjar med test_"
+        )
         problems.append(
             f"För få funktioner med doctests: {functions} st, kravet är minst "
             f"{min_doctest}. En funktion räknas när dess docstring har minst "
-            "ett exempel med >>> som körs, i en fil vars namn inte börjar "
-            "med test_. Orörda utdelade *_starter.py räknas inte."
+            f"ett exempel med >>> som körs, {location}. "
+            "Orörda utdelade *_starter.py räknas inte."
         )
     return problems, notes, counted
 
 
-# En Markdown-rubrik vars text INNEHÅLLER ordet arkitektur, skiftlägesokänsligt:
-# `## Arkitektur`, `## 4. Arkitektur`, `## Programmets arkitektur`,
-# `## **Arkitektur**`, eller en sådan rad understruken med = eller -. Miniminivån
-# säger bara "ett kort avsnitt om arkitekturen", så rubrikens form är fri.
-# Engelska "Architecture" godtas inte: labbtexten och README-mallen säger
-# Arkitektur. Uttrycket och read_markdown är tecken för tecken lika i
-# labcheck.py och check_submission.py; tests/test_check_submission.py jämför dem.
-ARCHITECTURE_HEADING = re.compile(
-    r"^ {0,3}#{1,6}[ \t]+[^\n]*arkitektur"
-    r"|^ {0,3}[^\n]*arkitektur[^\n]*\n {0,3}(=+|-+)[ \t]*$",
+# En Markdown-rubrik vars text INNEHÅLLER ordet Moduler, Modulerna eller
+# Modules, eller ordet arkitektur från den äldre mallen, skiftlägesokänsligt:
+# `## Moduler`, `## 3. Moduler`, `## Programmets moduler`, `## **Moduler**`,
+# eller en sådan rad understruken med = eller -. README-mallen i B6.7 har fyra
+# rubriker (Jonas 2026-11-29, OQ-301 Q20 A); verktyget kontrollerar bara
+# Moduler, och rubrikens form är fri. Ensamt "modul" godtas inte, så en
+# kommentar som `# Kör doctest för varje modul` i ett kodblock eller en titel
+# som `# Modulär planerare` räknas inte. Uttrycket och read_markdown är tecken
+# för tecken lika i labcheck.py och check_submission.py;
+# tests/test_check_submission.py jämför dem.
+MODULES_HEADING = re.compile(
+    r"^ {0,3}#{1,6}[ \t]+[^\n]*(?:\bmodul(?:er|erna|es)\b|arkitektur)"
+    r"|^ {0,3}[^\n]*(?:\bmodul(?:er|erna|es)\b|arkitektur)[^\n]*\n {0,3}(=+|-+)[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -633,12 +735,10 @@ def read_markdown(path: Path) -> str:
 
 
 def check_documentation(folder: Path) -> list[str]:
-    """Kontrollera slutprojektets README.md och arbetslogg.
+    """Kontrollera slutprojektets README.md.
 
-    README.md ska ha en rubrik som innehåller ordet arkitektur, och minst en
-    av PAIR_LOG.md och WORK_LOG.md ska finnas och inte vara tom (OQ-350 Q2,
-    Jonas 2026-11-20): att filerna fanns räckte inte, eftersom `uv init`
-    alltid skapar en tom README.md. Samma regler som labcheck.py.
+    README.md ska ha en rubrik som innehåller ordet Moduler.
+    Samma regel finns i labcheck.py.
 
     Args:
         folder: Labbmappen.
@@ -650,19 +750,11 @@ def check_documentation(folder: Path) -> list[str]:
     readme = folder / "README.md"
     if not readme.is_file():
         problems.append("README.md saknas.")
-    elif not ARCHITECTURE_HEADING.search(read_markdown(readme)):
+    elif not MODULES_HEADING.search(read_markdown(readme)):
         problems.append(
-            "README.md saknar avsnittet Arkitektur: en rubrik som ## Arkitektur, "
-            "med ett kort stycke om modulerna och deras ansvar (B6.5)."
+            "README.md saknar avsnittet Moduler: en rubrik som ## Moduler, "
+            "med en rad per fil om dess ansvar (B6.7)."
         )
-    logs = [folder / name for name in ("PAIR_LOG.md", "WORK_LOG.md")]
-    present = [path for path in logs if path.is_file()]
-    if not present:
-        problems.append("PAIR_LOG.md saknas (WORK_LOG.md om du arbetar ensam).")
-    elif not any(read_markdown(path).strip() for path in present):
-        names = " och ".join(path.name for path in present)
-        verb = "är tom" if len(present) == 1 else "är tomma"
-        problems.append(f"{names} {verb}. Vad loggen ska innehålla står i B6.5.")
     return problems
 
 
@@ -679,7 +771,7 @@ def check_folder(
         folder: Labbmappen.
         types: Kontrollera typannoteringar med handledarverktygets undantag.
         stubs: Leta efter tomma funktionskroppar utanför protokoll.
-        documentation: Kontrollera slutprojektets README och arbetslogg.
+        documentation: Kontrollera slutprojektets README.
 
     Returns:
         Problem att rätta och anteckningar om överhoppade filer.

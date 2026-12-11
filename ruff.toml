@@ -4,7 +4,7 @@
 # samma regler, oavsett vad som står här.
 target-version = "py314"
 # Uppvärmningen i labb B4 bedöms inte, så Ruff hoppar över den.
-extend-exclude = ["uppvarmning.py"]
+extend-exclude = ["lab-b4/uppvarmning.py"]
 
 [lint]
 select = [
