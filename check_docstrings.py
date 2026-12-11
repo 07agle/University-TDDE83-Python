@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import os
 import re
 import sys
 from pathlib import Path
@@ -286,10 +287,12 @@ EXCLUDED_DIRS = frozenset(
 )
 
 
-# Filer som aldrig bedöms och därför aldrig kontrolleras: uppvärmningen i labb
-# B4.0 får checkas in men bedöms inte. Gäller också check_submission.py, som
-# använder python_files().
-EXCLUDED_FILES = frozenset({"uppvarmning.py"})
+# Filer som aldrig bedöms och därför aldrig kontrolleras, som (labbmapp, sökväg
+# i labbmappen): uppvärmningen i labb B4.0 får checkas in men bedöms inte.
+# Undantaget gäller bara i lab-b4, så en modul med samma namn i en annan labb
+# kontrolleras som vanligt. Gäller också check_submission.py, som använder
+# python_files().
+EXCLUDED_FILES = frozenset({("lab-b4", "uppvarmning.py")})
 
 
 def python_files(folder: Path) -> list[Path]:
@@ -302,10 +305,13 @@ def python_files(folder: Path) -> list[Path]:
         Filerna i sorterad ordning.
     """
     found = []
+    # Samma namnberäkning som check_submission.py: mappnamnet i argumentet,
+    # inte en symbolisk länks mål; abspath ger också namnet för ".".
+    lab = Path(os.path.abspath(folder)).name.lower()
     for path in folder.rglob("*.py"):
         if any(part in EXCLUDED_DIRS for part in path.parts):
             continue
-        if path.name in EXCLUDED_FILES:
+        if (lab, path.relative_to(folder).as_posix()) in EXCLUDED_FILES:
             continue
         found.append(path)
     return sorted(found)
@@ -580,8 +586,12 @@ def main(argv: list[str] | None = None) -> int:
     noun = "sak" if count == 1 else "saker"
     print(f"{count} {noun} att rätta i {shown_as}.")
     if count > 5:
-        print(f"Hela listan: python3 check_docstrings.py {shown_as}")
-    print(HINT)
+        flag = " --presence-only" if args.presence_only else ""
+        print(f"Hela listan: python3 check_docstrings.py {shown_as}{flag}")
+    if args.presence_only:
+        print("Se kapitel 02 i studiematerialet för TDDE83 om docstringar.")
+    else:
+        print(HINT)
     return 1
 
 
