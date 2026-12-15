@@ -103,8 +103,6 @@ def drop_piece(col: int, player: str, game_state : GameState) -> int | None:
 
 game_state = new_game()
 
-drop_piece(3, "X", game_state)
-drop_piece(3, "O", game_state)
 drop_piece(4, "O", game_state)
 drop_piece(4, "O", game_state)
 drop_piece(2, "X", game_state)
@@ -113,6 +111,9 @@ drop_piece(1, "O", game_state)
 drop_piece(2, "X", game_state)
 drop_piece(2, "O", game_state)
 drop_piece(0, "X", game_state)
+drop_piece(3, "X", game_state)
+
+
 
 
 #print(game_state.gameboard)
@@ -263,7 +264,7 @@ def checks_for_win(game_state: GameState)-> bool:
 
     for i in range(game_state.win_condition):
         if i != 0: #För att inte räkna startbrickan 2 gånger
-            if game_state.previous_moves.get((last_move_row, last_move_col + i)) == game_state.current_player:
+            if game_state.previous_moves.get((last_move_row, last_move_col - i)) == game_state.current_player: #Ändrade hör från '+' till '-i' för räknade bara ena sidan
                 pieces_in_row_left += 1
             else:
                 break
@@ -275,7 +276,7 @@ def checks_for_win(game_state: GameState)-> bool:
         return False
 
 print(game_state.last_move)
-print(checks_for_win(game_state))
+print(checks_for_win(game_state), "row")
 
 """Hallå, jag testade lite och ungefär något sådanthär tänker jag mig... 
 Just nu checkar den horisontellt om current_player (X) har vunnit och det verkar funka.
@@ -283,4 +284,153 @@ Jag vet inte om koden är bra eller så men det funkgerar, hoppas du fattar :P
 
 För vertikalt borde det gå att bara leta neråt så den är lättare.
 
-För diagonalt så borde samma algortyhm fungera men man får bara ändra row och col :D"""
+För diagonalt så borde samma algortyhm fungera men man får bara ändra row och col :D
+
+
+
+Ser bra ut!!
+
+Fixade
+
+"""
+
+def checks_for_win_col(game_state: GameState)-> bool:
+    """ Kollar efter om någon vunnit
+    Return: 
+        bool: False om ingen vunnit, True om vinnare finns"""
+
+    last_move = game_state.last_move
+    last_move_row = last_move[0]
+    last_move_col = last_move[1]
+
+    pieces_in_col_down = 0
+
+    for i in range(game_state.win_condition):
+        if game_state.previous_moves.get((last_move_row + i, last_move_col)) == game_state.current_player:
+            pieces_in_col_down += 1
+        else:
+            break
+    pieces_in_col = pieces_in_col_down
+    
+    if pieces_in_col >= game_state.win_condition:
+        return True
+    else:
+        return False
+
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+drop_piece(6, "X", game_state)
+print(format_board(game_state.gameboard))
+
+print(checks_for_win_col(game_state), "col")
+
+
+
+def checks_for_win_diagonal_right_down(game_state: GameState)-> bool:
+    """ Kollar efter om någon vunnit
+    Return: 
+        bool: False om ingen vunnit, True om vinnare finns"""
+
+    last_move = game_state.last_move
+    last_move_row = last_move[0]
+    last_move_col = last_move[1]
+
+    pieces_in_rowcol_up = 0
+    pieces_in_rowcol_down = 0
+    for i in range(game_state.win_condition):
+        if game_state.previous_moves.get((last_move_row + i, last_move_col + i)) == game_state.current_player:
+            pieces_in_rowcol_up += 1
+        else:
+            break
+
+    for i in range(game_state.win_condition):
+        if i != 0: #För att inte räkna startbrickan 2 gånger
+            if game_state.previous_moves.get((last_move_row - i, last_move_col - i)) == game_state.current_player:
+                pieces_in_rowcol_down += 1
+            else:
+                break
+    pieces_in_col = pieces_in_rowcol_up + pieces_in_rowcol_down
+    
+    if pieces_in_col >= game_state.win_condition:
+        return True
+    else:
+        return False
+
+
+
+#Test för up_down
+
+
+game_state3 = new_game()
+drop_piece(6, "X", game_state3)
+drop_piece(5, "O", game_state3)
+drop_piece(5, "O", game_state3)
+drop_piece(4, "O", game_state3)
+drop_piece(4, "X", game_state3)
+drop_piece(4, "X", game_state3)
+drop_piece(3, "O", game_state3)
+drop_piece(3, "X", game_state3)
+drop_piece(3, "O", game_state3)
+drop_piece(6, "X", game_state3)
+drop_piece(3, "X", game_state3)
+drop_piece(5, "X", game_state3)
+drop_piece(4, "X", game_state3)
+drop_piece(3, "X", game_state3)
+print(format_board(game_state3.gameboard))
+print(checks_for_win_diagonal_right_down(game_state3), "right_down")
+
+
+
+def checks_for_win_diagonal_left_down(game_state: GameState)-> bool:
+    """ Kollar efter om någon vunnit
+    Return: 
+        bool: False om ingen vunnit, True om vinnare finns"""
+
+    last_move = game_state.last_move
+    last_move_row = last_move[0]
+    last_move_col = last_move[1]
+
+    pieces_in_rowcol_up = 0
+    pieces_in_rowcol_down = 0
+    for i in range(game_state.win_condition):
+        if game_state.previous_moves.get((last_move_row + i, last_move_col - i)) == game_state.current_player:
+            pieces_in_rowcol_up += 1
+        else:
+            break
+
+    for i in range(game_state.win_condition):
+        if i != 0: #För att inte räkna startbrickan 2 gånger
+            if game_state.previous_moves.get((last_move_row + i, last_move_col - i)) == game_state.current_player:
+                pieces_in_rowcol_down += 1
+            else:
+                break
+    pieces_in_col = pieces_in_rowcol_up + pieces_in_rowcol_down
+    
+    if pieces_in_col >= game_state.win_condition:
+        return True
+    else:
+        return False
+
+
+game_state2 = new_game()
+
+drop_piece(0, "X", game_state2)
+drop_piece(1, "O", game_state2)
+drop_piece(1, "O", game_state2)
+drop_piece(2, "O", game_state2)
+drop_piece(2, "X", game_state2)
+drop_piece(2, "X", game_state2)
+drop_piece(3, "O", game_state2)
+drop_piece(3, "X", game_state2)
+drop_piece(3, "O", game_state2)
+drop_piece(3, "X", game_state2)
+drop_piece(0, "X", game_state2)
+drop_piece(1, "X", game_state2)
+drop_piece(2, "X", game_state2)
+drop_piece(3, "X", game_state2)
+
+print(format_board(game_state2.gameboard))
+
+
+print(checks_for_win_diagonal_left_down(game_state2), "left_down")
