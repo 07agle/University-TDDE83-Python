@@ -10,6 +10,7 @@ raden i sin kolumn.
 """
 
 from dataclasses import dataclass, field
+import json
 
 @dataclass
 class GameBoard:
@@ -28,13 +29,12 @@ class GameState:
     om spelet är slut och vem som i så fall vann. 
     """
     gameboard: GameBoard
-    player_one: str = "X"
-    player_two: str = "O"
-    current_player: str = player_one
+    current_player: str = "X"
     previous_moves: dict[tuple[int, int], str]  = field(default_factory=dict)
+    last_move : tuple[int, int] = (0, 0)
     game_ended: bool = False
     winner: str | None = None
-
+    win_condition : int = 4
 
 def create_board(rows: int = 6, cols: int = 7) -> GameBoard:
     """Skapar en tom spelplan.
@@ -51,12 +51,10 @@ def create_board(rows: int = 6, cols: int = 7) -> GameBoard:
     for i in range(rows):
         row_list = []
         for m in range(cols):
-            row_list.append(" ")
+            row_list.append(' ')
         grid.append(row_list)
         
     return GameBoard(rows, cols,grid)
-
-
 
 def new_game(rows: int = 6, cols: int = 7) -> GameState:
     """Skapar ett nytt spel där "X" börjar.
@@ -99,6 +97,7 @@ def drop_piece(col: int, player: str, game_state : GameState) -> int | None:
         if not game_state.previous_moves.get((i, col)):
             game_state.previous_moves[(i, col)] = player
             game_state.gameboard.grid[i][col] = player
+            game_state.last_move = (i, col)
             return i
     return None
 
@@ -106,22 +105,14 @@ game_state = new_game()
 
 drop_piece(3, "X", game_state)
 drop_piece(3, "O", game_state)
-drop_piece(3, "X", game_state)
-drop_piece(3, "X", game_state)
-drop_piece(3, "O", game_state)
-(drop_piece(3, "X", game_state))
-print(drop_piece(3, "O", game_state))
-
-drop_piece(6, "X", game_state)
-drop_piece(6, "X", game_state)
-drop_piece(6, "X", game_state)
-drop_piece(6, "X", game_state)
-drop_piece(6, "X", game_state)
-drop_piece(6, "X", game_state)
-print(drop_piece(7, "X", game_state))
-
-
-
+drop_piece(4, "O", game_state)
+drop_piece(4, "O", game_state)
+drop_piece(2, "X", game_state)
+drop_piece(1, "X", game_state)
+drop_piece(1, "O", game_state)
+drop_piece(2, "X", game_state)
+drop_piece(2, "O", game_state)
+drop_piece(0, "X", game_state)
 
 
 #print(game_state.gameboard)
@@ -176,10 +167,59 @@ def state_to_json(state: GameState) -> str:
         >>> state_from_json(state_to_json(state)) == state
         True
     """
+    previous_moves_list = []
+    for key, value in state.previous_moves.items():
+        tuple_list = []
+        tuple_list.append(key[0])
+        tuple_list.append(key[1])
+        nested_list = []
+        nested_list.append(tuple_list)
+        nested_list.append(value)
+        previous_moves_list.append(nested_list)
 
-    ...
+    last_move_list = []
+    last_move_list.append(state.last_move[0])
+    last_move_list.append(state.last_move[1])
 
+    json_dict = {
+        "rows" : state.gameboard.rows,
+        "cols" : state.gameboard.cols,
+        "grid" : state.gameboard.grid,
+        "current_player" : state.current_player,
+        "previous_moves" : previous_moves_list,
+        "last_move" : last_move_list,
+        "game_ended" : state.game_ended,
+        "winner" : state.winner,    
+        "win_condition" : state.win_condition
+    }
+    
+    json_str = json.dumps(json_dict, ensure_ascii=True)
 
+    return json_str
+
+def json_to_file(json_str : str, filename : str) -> None:
+    """Läser från en json till och konverterar till json str
+    
+    Args:
+        json_str: En json string som respresenterar en gamestate
+        filename: filens namn
+        """
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(json_str)
+
+def file_to_json(filename : str) -> str:
+    """Läser från en json till och konverterar till json str
+
+    Args:
+        filename: filens namn
+    
+    Returns:
+        En json string som respresenterar en gamestate
+    """
+    with open(filename, encoding="utf-8") as f:
+        json_str_from_file = (f.read())
+    return json_str_from_file
+    
 def state_from_json(json_text: str) -> GameState:
     """Återskapar ett speltillstånd ur text från state_to_json.
 
@@ -189,4 +229,58 @@ def state_from_json(json_text: str) -> GameState:
     Returns:
         Speltillståndet, likadant som när det sparades.
     """
-    ...
+    parsed = json.loads(json_text)
+
+    previous_moves_dict = {}
+    for move in parsed["previous_moves"]:
+        for i in range(len(move)):
+            tuple_coords = (move[0][0], move[0][1])
+            previous_moves_dict[tuple_coords] = move[1]
+
+    last_move = (parsed["last_move"][0], parsed["last_move"][1])
+    
+    game_board = GameBoard(int(parsed["rows"]), int(parsed["cols"]), parsed["grid"])
+    game_state = GameState(game_board, parsed["current_player"], previous_moves_dict, last_move, parsed["game_ended"], parsed["winner"], parsed["win_condition"])
+    
+    return game_state
+
+def checks_for_win(game_state: GameState)-> bool:
+    """ Kollar efter om någon vunnit
+    Return: 
+        bool: False om ingen vunnit, True om vinnare finns"""
+
+    last_move = game_state.last_move
+    last_move_row = last_move[0]
+    last_move_col = last_move[1]
+
+    pieces_in_row_right = 0
+    pieces_in_row_left = 0
+    for i in range(game_state.win_condition):
+        if game_state.previous_moves.get((last_move_row, last_move_col + i)) == game_state.current_player:
+            pieces_in_row_right += 1
+        else:
+            break
+
+    for i in range(game_state.win_condition):
+        if i != 0: #För att inte räkna startbrickan 2 gånger
+            if game_state.previous_moves.get((last_move_row, last_move_col + i)) == game_state.current_player:
+                pieces_in_row_left += 1
+            else:
+                break
+    pieces_in_row = pieces_in_row_right + pieces_in_row_left
+    
+    if pieces_in_row >= game_state.win_condition:
+        return True
+    else:
+        return False
+
+print(game_state.last_move)
+print(checks_for_win(game_state))
+
+"""Hallå, jag testade lite och ungefär något sådanthär tänker jag mig... 
+Just nu checkar den horisontellt om current_player (X) har vunnit och det verkar funka.
+Jag vet inte om koden är bra eller så men det funkgerar, hoppas du fattar :P 
+
+För vertikalt borde det gå att bara leta neråt så den är lättare.
+
+För diagonalt så borde samma algortyhm fungera men man får bara ändra row och col :D"""

@@ -1,0 +1,4 @@
+{"level": "INFO", "message": "Program started"}
+{"level": "ERROR", "message": "Something went wrong"}
+Detta är inte giltig JSON
+{"level": "WARNING", "message": "Low memory"}
