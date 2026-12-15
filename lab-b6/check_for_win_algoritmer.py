@@ -161,7 +161,7 @@ def checks_for_win_diagonal_left_down(game_state: GameState)-> bool:
 
     for i in range(game_state.win_condition):# kollar uppåt genom "+i" på ena och "-i" på andra kordinaten
         if i != 0: #För att inte räkna startbrickan 2 gånger
-            if game_state.previous_moves.get((last_move_row + i, last_move_col - i)) == game_state.current_player:
+            if game_state.previous_moves.get((last_move_row - i, last_move_col + i)) == game_state.current_player:
                 pieces_in_rowcol_down += 1
             else:
                 break
@@ -171,6 +171,7 @@ def checks_for_win_diagonal_left_down(game_state: GameState)-> bool:
         return True
     else:
         return False
+
 
 
 """
@@ -194,7 +195,7 @@ print(format_board(game_state2.gameboard))
 print(checks_for_win_diagonal_left_down(game_state2), "left_down")
 """
 
-def main(gamestate: GameState) -> bool:
+def check_win_main(gamestate: GameState) -> bool:
     """Använder alla fyra checkfunktioner för att se om någon vunnit
     Returns:
         bool: False om ingen vinnare, True om någon vann"""
