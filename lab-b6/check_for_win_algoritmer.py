@@ -4,7 +4,19 @@ from boardgame_starter import GameState, GameBoard, new_game, drop_piece, format
 def checks_for_win_row(game_state: GameState)-> bool:
     """ Kollar efter om någon vunnit, för en row
     Return: 
-        bool: False om ingen vunnit, True om vinnare finns"""
+        bool: False om ingen vunnit, True om vinnare finns
+    >>> game_state = new_game()
+    >>> drop_piece(0, "X", game_state)
+    5
+    >>> drop_piece(1, "X", game_state)
+    5
+    >>> drop_piece(2, "X", game_state)
+    5
+    >>> drop_piece(3, "X", game_state)
+    5
+    >>> checks_for_win_row(game_state)
+    True
+    """
 
     last_move = game_state.last_move
     last_move_row = last_move[0]
@@ -56,7 +68,19 @@ print(checks_for_win_row(game_state), "row")
 def checks_for_win_col(game_state: GameState)-> bool:
     """ Kollar efter om någon vunnit, vertikalt/ för en kolumn
     Return: 
-        bool: False om ingen vunnit, True om vinnare finns"""
+        bool: False om ingen vunnit, True om vinnare finns
+        >>> game_state = new_game()
+        >>> drop_piece(0, "X", game_state)
+        5
+        >>> drop_piece(0, "X", game_state)
+        4
+        >>> drop_piece(0, "X", game_state)
+        3
+        >>> drop_piece(0, "X", game_state)
+        2
+        >>> checks_for_win_col(game_state)
+        True
+        """
 
     last_move = game_state.last_move
     last_move_row = last_move[0]
@@ -91,7 +115,31 @@ print(checks_for_win_col(game_state), "col")
 def checks_for_win_diagonal_right_down(game_state: GameState)-> bool:
     """ Kollar efter om någon vunnit, åt höger diagonal nedåt
     Return: 
-        bool: False om ingen vunnit, True om vinnare finns"""
+        bool: False om ingen vunnit, True om vinnare finns
+    >>> game_state = new_game()
+    >>> drop_piece(3, "X", game_state)
+    5
+    >>> drop_piece(2, "O", game_state)
+    5
+    >>> drop_piece(2, "X", game_state)
+    4
+    >>> drop_piece(1, "O", game_state)
+    5
+    >>> drop_piece(1, "O", game_state)
+    4
+    >>> drop_piece(1, "X", game_state)
+    3
+    >>> drop_piece(0, "O", game_state)
+    5
+    >>> drop_piece(0, "O", game_state)
+    4
+    >>> drop_piece(0, "O", game_state)
+    3
+    >>> drop_piece(0, "X", game_state)
+    2
+    >>> checks_for_win_diagonal_right_down(game_state)
+    True
+    """
 
     last_move = game_state.last_move
     last_move_row = last_move[0]
@@ -145,7 +193,31 @@ print(checks_for_win_diagonal_right_down(game_state3), "right_down")
 def checks_for_win_diagonal_left_down(game_state: GameState)-> bool:
     """ Kollar efter om någon vunnit, åt vänster diagonal nedåt
     Return: 
-        bool: False om ingen vunnit, True om vinnare finns"""
+        bool: False om ingen vunnit, True om vinnare finns
+    >>> game_state = new_game()
+    >>> drop_piece(0, "X", game_state)
+    5
+    >>> drop_piece(1, "O", game_state)
+    5
+    >>> drop_piece(1, "X", game_state)
+    4
+    >>> drop_piece(2, "O", game_state)
+    5
+    >>> drop_piece(2, "O", game_state)
+    4
+    >>> drop_piece(2, "X", game_state)
+    3
+    >>> drop_piece(3, "O", game_state)
+    5
+    >>> drop_piece(3, "O", game_state)
+    4
+    >>> drop_piece(3, "O", game_state)
+    3
+    >>> drop_piece(3, "X", game_state)
+    2
+    >>> checks_for_win_diagonal_left_down(game_state)
+    True
+    """
 
     last_move = game_state.last_move
     last_move_row = last_move[0]
@@ -195,7 +267,6 @@ print(format_board(game_state2.gameboard))
 print(checks_for_win_diagonal_left_down(game_state2), "left_down")
 """
 
-
 def check_win_main(gamestate: GameState) -> bool:
     """Använder alla fyra checkfunktioner för att se om någon vunnit
     Returns:
@@ -222,3 +293,4 @@ def check_for_draw(gamestate: GameState) -> bool:
     if len(gamestate.previous_moves) == total_possitions:#kollar om previus moves dict:en är "full"
         return True
     return False
+

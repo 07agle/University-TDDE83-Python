@@ -91,7 +91,7 @@ def drop_piece(col: int, player: str, game_state : GameState) -> int | None:
         >>> drop_piece(3, "X", game_state) is None
         True
     """
-    if col >= game_state.gameboard.cols:
+    if col >= game_state.gameboard.cols or col < 0:
         return None
     for i in range(game_state.gameboard.rows-1, -1, -1):
         if not game_state.previous_moves.get((i, col)):
@@ -100,7 +100,6 @@ def drop_piece(col: int, player: str, game_state : GameState) -> int | None:
             game_state.last_move = (i, col)
             return i
     return None
-
 
 def format_board(board: GameBoard) -> str:
     """Gör om spelplanen till text att skriva ut i terminalen.
