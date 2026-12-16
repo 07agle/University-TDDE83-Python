@@ -54,7 +54,7 @@ def create_board(rows: int = 6, cols: int = 7) -> GameBoard:
             row_list.append(' ')
         grid.append(row_list)
         
-    return GameBoard(rows, cols,grid)
+    return GameBoard(rows, cols, grid)
 
 def new_game(rows: int = 6, cols: int = 7) -> GameState:
     """Skapar ett nytt spel där "X" börjar.
@@ -123,6 +123,8 @@ def format_board(board: GameBoard) -> str:
             else:
                 board_output += f"{board.grid[i][n]}|" 
         board_output += f"\n"
-    board_output += f" 1 2 3 4 5 6 7"
+
+    for i in range(board.cols):
+        board_output += f" {i+1}"
     return board_output 
 
