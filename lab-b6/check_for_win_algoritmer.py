@@ -195,6 +195,7 @@ print(format_board(game_state2.gameboard))
 print(checks_for_win_diagonal_left_down(game_state2), "left_down")
 """
 
+
 def check_win_main(gamestate: GameState) -> bool:
     """Använder alla fyra checkfunktioner för att se om någon vunnit
     Returns:
@@ -210,3 +211,14 @@ def check_win_main(gamestate: GameState) -> bool:
     return False
 
 #print(main(game_state2))
+
+# Märkte att i kraven behövde vi en "draw" check med
+def check_for_draw(gamestate: GameState) -> bool:
+    """Kollar om det blivigt oavgjort
+    Returns:
+        bool: False om det inte är oavgjortm True om det är oavgjort
+    """
+    total_possitions = gamestate.gameboard.rows * gamestate.gameboard.cols #totala antaget möjliga platser på brädet
+    if len(gamestate.previous_moves) == total_possitions:#kollar om previus moves dict:en är "full"
+        return True
+    return False
